@@ -33,7 +33,7 @@ struct Bar {
     snyf: Foo,
 }
 
-fn my_parse(value: &str) -> Result<Foo> {
+fn my_parse(_value: &str) -> Result<Foo> {
     todo!()
 }
 

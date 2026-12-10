@@ -83,7 +83,7 @@ impl ProgressRow {
         self.display_text = format!("{} [{}]", &self.name, self.format_progress().as_ref());
     }
 
-    fn format_progress(&self) -> std::borrow::Cow<str> {
+    fn format_progress(&self) -> std::borrow::Cow<'_, str> {
         match self.status {
             ProgressStatus::Pending => unreachable!(),
             ProgressStatus::InProgress => {

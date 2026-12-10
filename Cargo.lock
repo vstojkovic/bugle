@@ -238,7 +238,6 @@ dependencies = [
  "steamworks",
  "strum",
  "strum_macros",
- "tempfile",
  "tokio",
  "ucs2",
  "urlencoding",

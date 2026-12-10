@@ -485,7 +485,7 @@ impl Game {
         settings.save_to_file(&self.server_settings_path)
     }
 
-    pub fn last_session(&self) -> MutexGuard<Option<Session>> {
+    pub fn last_session(&self) -> MutexGuard<'_, Option<Session>> {
         self.last_session.lock().unwrap()
     }
 

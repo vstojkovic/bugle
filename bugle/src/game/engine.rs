@@ -43,9 +43,9 @@ impl BinRead for UString {
             let len = (-len - 1) as usize;
 
             let ucs2_buf = (0..len)
-                .map(|_| reader.read_le())
+                .map(|_| BinReaderExt::read_le(&mut *reader))
                 .collect::<BinResult<Vec<u16>>>()?;
-            reader.read_le::<u16>()?;
+            BinReaderExt::read_le::<u16>(&mut *reader)?;
 
             let mut utf8_bytes = vec![0u8; len * 3];
             let len =
@@ -62,18 +62,18 @@ impl BinRead for UString {
         let len = (len - 1) as usize;
         let mut bytes = vec![0u8; len];
         reader.read_exact(&mut bytes)?;
-        reader.read_le::<u8>()?;
+        BinReaderExt::read_le::<u8>(&mut *reader)?;
 
         Ok(Self(String::from_utf8_lossy(&bytes).into_owned()))
     }
 }
 
 fn read_string<R: Read + Seek>(stream: &mut R) -> Result<String> {
-    Ok(stream.read_le::<UString>()?.into())
+    Ok(BinReaderExt::read_le::<UString>(stream)?.into())
 }
 
 fn skip_string<R: Read + Seek>(stream: &mut R) -> Result<()> {
-    let len: i32 = stream.read_le()?;
+    let len: i32 = BinReaderExt::read_le(&mut *stream)?;
 
     if len != 0 {
         let to_skip = if len > 0 { len } else { -len * 2 };

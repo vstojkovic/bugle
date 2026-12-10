@@ -17,15 +17,15 @@ struct Foo {
     glop_glyf: u8,
 }
 
-fn my_load_in(field: &mut u8, section: &Properties, key: &str) -> Result<()> {
+fn my_load_in(_field: &mut u8, _section: &Properties, _key: &str) -> Result<()> {
     todo!()
 }
 
-fn my_load(section: &Properties, key: &str) -> Result<Option<u8>> {
+fn my_load(_section: &Properties, _key: &str) -> Result<Option<u8>> {
     todo!()
 }
 
-fn my_parse(value: &str) -> Result<u8> {
+fn my_parse(_value: &str) -> Result<u8> {
     todo!()
 }
 

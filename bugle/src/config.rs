@@ -99,7 +99,7 @@ impl ConfigManager {
         })
     }
 
-    pub fn get(&self) -> Ref<Config> {
+    pub fn get(&self) -> Ref<'_, Config> {
         self.config.borrow()
     }
 

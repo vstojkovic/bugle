@@ -226,7 +226,7 @@ impl SteamClient {
         }
     }
 
-    fn check_client(&self) -> Option<RefMut<Client>> {
+    fn check_client(&self) -> Option<RefMut<'_, Client>> {
         let api = self.api.borrow_mut();
         if api.is_none() {
             let mut initializer = self.api_initializer.borrow_mut();

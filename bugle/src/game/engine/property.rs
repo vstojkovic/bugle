@@ -3,6 +3,7 @@ use std::io::SeekFrom;
 use super::uasset::NameRef;
 
 #[derive(Clone)]
+#[allow(dead_code)] // Retain parsed property metadata even when map extraction does not use it.
 pub enum PropertyType<'p, 'r> {
     Byte {
         enum_name: NameRef<'p, 'r>,
@@ -30,7 +31,9 @@ pub enum PropertyType<'p, 'r> {
 #[derive(Clone)]
 pub struct PropertyTag<'p, 'r> {
     pub name: NameRef<'p, 'r>,
+    #[allow(dead_code)]
     pub type_info: PropertyType<'p, 'r>,
     pub skip_offset: SeekFrom,
+    #[allow(dead_code)]
     pub array_idx: u32,
 }

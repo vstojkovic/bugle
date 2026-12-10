@@ -188,7 +188,7 @@ impl<'p, 'r> Deref for ExportRef<'p, 'r> {
 pub enum ResourceRef<'p, 'r> {
     Null,
     Import(ImportRef<'p, 'r>),
-    Export(ExportRef<'p, 'r>),
+    Export(#[allow(dead_code)] ExportRef<'p, 'r>),
 }
 
 pub struct PackageSummary<'r> {
@@ -217,7 +217,7 @@ impl<'r> PackageSummary<'r> {
         }
     }
 
-    pub fn iter_imports(&self) -> impl Iterator<Item = ImportRef> {
+    pub fn iter_imports(&self) -> impl Iterator<Item = ImportRef<'_, '_>> {
         self.imports.iter().enumerate().map(|(idx, imp)| ImportRef {
             pkg: self,
             idx,
@@ -233,7 +233,7 @@ impl<'r> PackageSummary<'r> {
         }
     }
 
-    pub fn iter_exports(&self) -> impl Iterator<Item = ExportRef> {
+    pub fn iter_exports(&self) -> impl Iterator<Item = ExportRef<'_, '_>> {
         self.exports.iter().enumerate().map(|(idx, exp)| ExportRef {
             _pkg: self,
             idx,
@@ -267,11 +267,11 @@ impl<'a, 'r> Package<'a, 'r> {
     pub fn new(pak: &'a Archive, path: &str, name_registry: &'r NameRegistry) -> Result<Self> {
         let mut stream = pak.open_entry(&format!("{}.uasset", path))?;
 
-        if stream.read_le::<u32>()? != 0x9e2a83c1 {
+        if BinReaderExt::read_le::<u32>(&mut stream)? != 0x9e2a83c1 {
             bail!("not a .uasset file");
         }
 
-        let file_version: i32 = stream.read_le()?;
+        let file_version: i32 = BinReaderExt::read_le(&mut stream)?;
         if file_version != -7 {
             bail!("unsupported .uasset file version: {}", file_version);
         }
@@ -279,12 +279,12 @@ impl<'a, 'r> Package<'a, 'r> {
         // skip LegacyUE3Version, FileVersionUE4, FileVersionLicenseeUE4
         stream.seek(SeekFrom::Current(12))?;
 
-        let custom_version_count: i64 = stream.read_le::<i32>()?.into();
+        let custom_version_count: i64 = BinReaderExt::read_le::<i32>(&mut stream)?.into();
         if custom_version_count > 0 {
             stream.seek(SeekFrom::Current(20i64 * custom_version_count))?;
         }
 
-        let header_size: u32 = stream.read_le::<u32>()?;
+        let header_size: u32 = BinReaderExt::read_le::<u32>(&mut stream)?;
         let header_bytes_read = stream.stream_position()?;
         let header_buf_size = (header_size as usize) - (header_bytes_read as usize);
         let mut buf = vec![0u8; header_buf_size];
@@ -296,34 +296,34 @@ impl<'a, 'r> Package<'a, 'r> {
         skip_string(&mut cursor)?;
         cursor.seek(SeekFrom::Current(4))?;
 
-        let name_count = cursor.read_le::<u32>()? as usize;
-        let name_offset: u64 = cursor.read_le::<u32>()?.into();
+        let name_count = BinReaderExt::read_le::<u32>(&mut cursor)? as usize;
+        let name_offset: u64 = BinReaderExt::read_le::<u32>(&mut cursor)?.into();
 
         // skip GatherableTextDataCount, GatherableTextDataOffset
         cursor.seek(SeekFrom::Current(8))?;
 
-        let export_count = cursor.read_le::<u32>()? as usize;
-        let export_offset: u64 = cursor.read_le::<u32>()?.into();
-        let import_count = cursor.read_le::<u32>()? as usize;
-        let import_offset: u64 = cursor.read_le::<u32>()?.into();
+        let export_count = BinReaderExt::read_le::<u32>(&mut cursor)? as usize;
+        let export_offset: u64 = BinReaderExt::read_le::<u32>(&mut cursor)?.into();
+        let import_count = BinReaderExt::read_le::<u32>(&mut cursor)? as usize;
+        let import_offset: u64 = BinReaderExt::read_le::<u32>(&mut cursor)?.into();
 
         cursor.seek(SeekFrom::Start(name_offset - header_bytes_read))?;
         let mut names = Vec::with_capacity(name_count);
         for _ in 0..name_count {
-            let entry = cursor.read_le()?;
+            let entry = BinReaderExt::read_le(&mut cursor)?;
             names.push(name_registry.lookup(entry));
         }
 
         cursor.seek(SeekFrom::Start(import_offset - header_bytes_read))?;
         let mut imports = Vec::with_capacity(import_count);
         for _ in 0..import_count {
-            imports.push(cursor.read_le()?);
+            imports.push(BinReaderExt::read_le(&mut cursor)?);
         }
 
         cursor.seek(SeekFrom::Start(export_offset - header_bytes_read))?;
         let mut exports = Vec::with_capacity(export_count);
         for _ in 0..export_count {
-            exports.push(cursor.read_le()?);
+            exports.push(BinReaderExt::read_le(&mut cursor)?);
         }
 
         let header = PackageSummary {
@@ -379,39 +379,39 @@ impl<'p, 'a, 'r> ExportReader<'p, 'a, 'r> {
     where
         'p: 's,
     {
-        let name = self.pkg.name_ref(self.inner.read_le()?);
+        let name = self.pkg.name_ref(BinReaderExt::read_le(&mut self.inner)?);
         if let Name::Hardcoded(HardcodedName::None) = *name {
             return Ok(None);
         }
 
-        let type_name: NameIndex = self.inner.read_le()?;
-        let size: u32 = self.inner.read_le()?;
-        let array_idx = self.inner.read_le()?;
+        let type_name: NameIndex = BinReaderExt::read_le(&mut self.inner)?;
+        let size: u32 = BinReaderExt::read_le(&mut self.inner)?;
+        let array_idx = BinReaderExt::read_le(&mut self.inner)?;
 
         let type_info = match self.pkg.summary.names[type_name.index] {
             Name::Hardcoded(HardcodedName::ByteProperty) => PropertyType::Byte {
-                enum_name: self.pkg.name_ref(self.inner.read_le()?),
+                enum_name: self.pkg.name_ref(BinReaderExt::read_le(&mut self.inner)?),
             },
             Name::Hardcoded(HardcodedName::EnumProperty) => PropertyType::Enum {
-                enum_name: self.pkg.name_ref(self.inner.read_le()?),
+                enum_name: self.pkg.name_ref(BinReaderExt::read_le(&mut self.inner)?),
             },
             Name::Hardcoded(HardcodedName::BoolProperty) => {
-                PropertyType::Bool(self.inner.read_le::<u8>()? != 0)
+                PropertyType::Bool(BinReaderExt::read_le::<u8>(&mut self.inner)? != 0)
             }
             Name::Hardcoded(HardcodedName::ArrayProperty) => PropertyType::Array {
-                inner_type: self.pkg.name_ref(self.inner.read_le()?),
+                inner_type: self.pkg.name_ref(BinReaderExt::read_le(&mut self.inner)?),
             },
             Name::Hardcoded(HardcodedName::StructProperty) => {
-                let struct_name = self.pkg.name_ref(self.inner.read_le()?);
+                let struct_name = self.pkg.name_ref(BinReaderExt::read_le(&mut self.inner)?);
                 self.inner.seek(SeekFrom::Current(16))?; // skip GUID
                 PropertyType::Struct { struct_name }
             }
             Name::Hardcoded(HardcodedName::SetProperty) => PropertyType::Set {
-                inner_type: self.pkg.name_ref(self.inner.read_le()?),
+                inner_type: self.pkg.name_ref(BinReaderExt::read_le(&mut self.inner)?),
             },
             Name::Hardcoded(HardcodedName::MapProperty) => {
-                let inner_type = self.pkg.name_ref(self.inner.read_le()?);
-                let value_type = self.pkg.name_ref(self.inner.read_le()?);
+                let inner_type = self.pkg.name_ref(BinReaderExt::read_le(&mut self.inner)?);
+                let value_type = self.pkg.name_ref(BinReaderExt::read_le(&mut self.inner)?);
                 PropertyType::Map {
                     inner_type,
                     value_type,
@@ -420,7 +420,7 @@ impl<'p, 'a, 'r> ExportReader<'p, 'a, 'r> {
             _ => PropertyType::Other(self.pkg.name_ref(type_name)),
         };
 
-        if self.inner.read_le::<u8>()? != 0 {
+        if BinReaderExt::read_le::<u8>(&mut self.inner)? != 0 {
             // skip the GUID
             self.inner.seek(SeekFrom::Current(16))?;
         }

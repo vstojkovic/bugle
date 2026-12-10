@@ -128,17 +128,17 @@ impl Archive {
         // NOTE: Conan Exiles .pak files are version 4, but don't have the encrypted index flag
         let footer_offset = file.seek(SeekFrom::End(-44))?;
 
-        if file.read_le::<u32>()? != 0x5a6f12e1 {
+        if BinReaderExt::read_le::<u32>(&mut file)? != 0x5a6f12e1 {
             bail!("not a valid .pak file");
         }
 
-        let version: u32 = file.read_le()?;
+        let version: u32 = BinReaderExt::read_le(&mut file)?;
         if version != 4 {
             bail!("unsupported .pak file version: {}", version);
         }
 
-        let index_offset: u64 = file.read_le()?;
-        let index_size: u64 = file.read_le()?;
+        let index_offset: u64 = BinReaderExt::read_le(&mut file)?;
+        let index_size: u64 = BinReaderExt::read_le(&mut file)?;
 
         if (index_offset + index_size) > footer_offset {
             bail!("invalid index offset and/or size");
@@ -166,7 +166,7 @@ impl Archive {
         self.index.get(path)
     }
 
-    pub fn open_entry(&self, path: &str) -> Result<ArchiveEntryReader> {
+    pub fn open_entry(&self, path: &str) -> Result<ArchiveEntryReader<'_>> {
         let entry = if let Some(entry) = self.entry(path) {
             if entry.encrypted {
                 bail!("encryption is currently not supported");
@@ -197,14 +197,14 @@ fn read_index(file: &mut File, offset: u64, size: u64) -> Result<HashSet<Archive
     // skip the mount point
     skip_string(cursor)?;
 
-    let entry_count = cursor.read_le::<u32>()? as usize;
+    let entry_count = BinReaderExt::read_le::<u32>(&mut *cursor)? as usize;
     let mut entries = HashSet::with_capacity(entry_count);
     for _ in 0..entry_count {
         let path = read_string(cursor)?;
-        let offset = cursor.read_le()?;
-        let _compressed_size: u64 = cursor.read_le()?;
-        let size = cursor.read_le()?;
-        let compression = cursor.read_le::<u32>()?;
+        let offset = BinReaderExt::read_le(&mut *cursor)?;
+        let _compressed_size: u64 = BinReaderExt::read_le(&mut *cursor)?;
+        let size = BinReaderExt::read_le(&mut *cursor)?;
+        let compression = BinReaderExt::read_le::<u32>(&mut *cursor)?;
 
         // skip SHA1
         cursor.seek(SeekFrom::Current(20))?;
@@ -212,22 +212,22 @@ fn read_index(file: &mut File, offset: u64, size: u64) -> Result<HashSet<Archive
         let compression = match compression {
             0 => Compression::None,
             1 => {
-                let block_count: u32 = cursor.read_le()?;
+                let block_count: u32 = BinReaderExt::read_le(&mut *cursor)?;
                 let blocks = (0..block_count)
-                    .map(|_| cursor.read_le())
+                    .map(|_| BinReaderExt::read_le(&mut *cursor))
                     .collect::<BinResult<Vec<CompressionBlock>>>()?;
                 Compression::Zlib { blocks }
             }
             unsupported => {
                 // skip compression block info (32-bit count, 16 bytes per block record)
-                let block_count: u32 = cursor.read_le()?;
+                let block_count: u32 = BinReaderExt::read_le(&mut *cursor)?;
                 cursor.seek(SeekFrom::Current(block_count as i64 * 16))?;
                 Compression::Unsupported(unsupported)
             }
         };
 
-        let encrypted = cursor.read_le::<u8>()? != 0;
-        let _compression_block_size: u32 = cursor.read_le()?;
+        let encrypted = BinReaderExt::read_le::<u8>(&mut *cursor)? != 0;
+        let _compression_block_size: u32 = BinReaderExt::read_le(&mut *cursor)?;
 
         // skip unknown Conan Exiles field
         cursor.seek(SeekFrom::Current(4))?;

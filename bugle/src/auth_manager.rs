@@ -73,7 +73,7 @@ impl AuthManager {
         this
     }
 
-    pub fn cached_user(&self) -> Option<Ref<CachedUser>> {
+    pub fn cached_user(&self) -> Option<Ref<'_, CachedUser>> {
         let platform_user = self.steam.user()?;
         let cached_users = self.cached_users.borrow();
         Ref::filter_map(cached_users, |cache| {
