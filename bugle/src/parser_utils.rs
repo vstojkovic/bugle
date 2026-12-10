@@ -107,7 +107,7 @@ pub fn extract_value<V>(result: IResult<&str, V>) -> Result<V, nom::Err<nom::err
     result.map(|(_, value)| value)
 }
 
-pub fn escape_string(s: &str) -> Cow<str> {
+pub fn escape_string(s: &str) -> Cow<'_, str> {
     RE_ESCAPABLE.replace_all(s, "\\$0")
 }
 

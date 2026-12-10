@@ -48,7 +48,6 @@ steamlocate = "2.0.0-alpha.0"
 steamworks = "0.11"
 strum = "0.24"
 strum_macros = "0.24"
-tempfile = "3"
 tokio = { version = "1", features = ["full"] }
 ucs2 = "0.3.2"
 urlencoding = "2"
@@ -59,7 +58,7 @@ walkdir = "2"
 winapi = { version = "0.3", features = ["combaseapi", "mswsock", "shlobj", "tlhelp32", "wincon", "winsock2", "winsvc", "winuser"] }
 
 [features]
-default = ["fltk-static-crt"]
+default = []
 fltk-bundled = ["fltk/fltk-bundled"]
 fltk-static-crt = ["fltk/static-msvcrt"]
 

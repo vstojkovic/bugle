@@ -211,7 +211,7 @@ impl<'s, S: TableSource + ?Sized> Iterator for TableIterator<'s, S> {
 }
 
 pub trait IterableTableSource: TableSource {
-    fn iter(&self) -> TableIterator<Self> {
+    fn iter(&self) -> TableIterator<'_, Self> {
         TableIterator {
             source: self,
             idx: 0,

@@ -45,7 +45,7 @@ pub struct ModInfo {
     pub version: ModVersion,
 
     #[serde(rename = "brequiresloadonstartup")]
-    pub requires_load_on_startup: bool,
+    pub _requires_load_on_startup: bool,
 
     #[serde(rename = "steampublishedfileid")]
     pub live_steam_file_id: Option<String>,
@@ -122,12 +122,12 @@ impl ModInfo {
 
         let mut reader = pak.open_entry("modinfo.json")?;
 
-        let bom: u16 = reader.read_le()?;
+        let bom: u16 = BinReaderExt::read_le(&mut reader)?;
         let json_bytes = if bom == 0xfeff {
             let ucs2_len = (reader.entry.size / 2 - 1) as usize;
 
             let ucs2_buf = (0..ucs2_len)
-                .map(|_| reader.read_le())
+                .map(|_| BinReaderExt::read_le(&mut reader))
                 .collect::<BinResult<Vec<u16>>>()?;
 
             let mut utf8_bytes = vec![0u8; ucs2_len * 3];

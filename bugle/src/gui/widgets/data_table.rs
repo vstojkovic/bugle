@@ -149,7 +149,7 @@ impl<T: 'static> DataTable<T> {
         self
     }
 
-    pub fn cell_text(&self, row: i32, col: i32) -> Ref<str> {
+    pub fn cell_text(&self, row: i32, col: i32) -> Ref<'_, str> {
         let col_offset = if self.inner.row_header() { 1 } else { 0 };
         let data = self.data.borrow();
         Ref::map(data, |data| {

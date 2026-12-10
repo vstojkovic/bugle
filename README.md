@@ -25,6 +25,8 @@ On Windows, with Rust and the MSVC C++ build tools installed, run
 in `target\x86_64-pc-windows-msvc\debug` and copies the repository's Steam
 redistributable next to it. Run the script again after rebuilding to ensure the
 DLL is present; a plain `cargo build` does not copy it.
+The default Windows build uses the dynamic MSVC runtime, which must be
+available on the target machine.
 
 ## Features
 

@@ -31,6 +31,8 @@ fn svg_to_png(svg_path: PathBuf) -> Result<()> {
 }
 
 fn main() -> Result<()> {
+    println!("cargo:rustc-check-cfg=cfg(default_log_debug)");
+
     if let Ok(prerelease) = env::var("CARGO_PKG_VERSION_PRE") {
         if !prerelease.is_empty() {
             println!("cargo:rustc-cfg=default_log_debug");
