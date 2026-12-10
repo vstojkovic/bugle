@@ -18,6 +18,14 @@ directory, because it will write a couple of files there (`bugle.ini` and `bugle
 
 There's no installer, you just run `bugle.exe`.
 
+## Development build
+
+On Windows, with Rust and the MSVC C++ build tools installed, run
+`.\build-dev.ps1` from the repository root. This builds the x64 debug executable
+in `target\x86_64-pc-windows-msvc\debug` and copies the repository's Steam
+redistributable next to it. Run the script again after rebuilding to ensure the
+DLL is present; a plain `cargo build` does not copy it.
+
 ## Features
 
 In no particular order, the following are the features BUGLE brings to players who decide to try it:
