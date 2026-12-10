@@ -191,7 +191,7 @@ dependencies = [
 
 [[package]]
 name = "bugle"
-version = "1.5.1-rc.3"
+version = "1.5.1-rc.4"
 dependencies = [
  "anyhow",
  "bbscope",
