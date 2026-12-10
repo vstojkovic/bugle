@@ -28,6 +28,27 @@ DLL is present; a plain `cargo build` does not copy it.
 The default Windows build uses the dynamic MSVC runtime, which must be
 available on the target machine.
 
+## Releases
+
+From a clean release branch, prepare the version:
+
+```powershell
+.\release.ps1 prepare 1.5.1-rc.2
+```
+
+Review and commit the changes, then merge the PR into `master`. On a clean,
+up-to-date `master`, run:
+
+```powershell
+.\release.ps1 publish 1.5.1-rc.2
+```
+
+The script builds and tests the project, then asks for confirmation before
+creating and pushing the tag. It accepts stable versions and prereleases, but
+not version strings with build metadata. Check GitHub Actions and verify the
+release archive and game compatibility; the workflow publishes successful
+prerelease tags automatically.
+
 ## Features
 
 In no particular order, the following are the features BUGLE brings to players who decide to try it:
