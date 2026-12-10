@@ -5,6 +5,7 @@ $targetDir = Join-Path $PSScriptRoot 'target'
 $outputDir = Join-Path $targetDir "$target\debug"
 $steamDll = Join-Path $PSScriptRoot 'bugle\redist\steam_api64.dll'
 
+& (Join-Path $PSScriptRoot 'verify-steam-dll.ps1')
 & cargo build --locked --package bugle --target $target --target-dir $targetDir --manifest-path (Join-Path $PSScriptRoot 'Cargo.toml')
 if ($LASTEXITCODE -ne 0) {
     throw "Cargo build failed with exit code $LASTEXITCODE."
