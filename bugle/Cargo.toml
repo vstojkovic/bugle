@@ -1,6 +1,6 @@
 [package]
 name = "bugle"
-version = "1.5.1-rc.3"
+version = "1.5.1-rc.4"
 edition = "2021"
 
 [dependencies]
